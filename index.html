@@ -36,8 +36,7 @@
     body {
       margin: 0;
       font-family: var(--font-main);
-      /* Фон делаем черным, чтобы частицы светились */
-      background-color: #000000;
+      background-color: #020617;
       -webkit-font-smoothing: antialiased;
       color: var(--text);
       overflow-x: hidden;
@@ -45,13 +44,14 @@
       min-height: 100vh;
     }
 
-    /* Стиль для canvas анимации */
+    /* Фон зафиксирован и пропускает клики */
     #bg-anim {
       position: fixed;
-      z-index: 0; /* Самый нижний слой */
+      z-index: 0;
       left: 0; top: 0;
       width: 100%;
       height: 100%;
+      pointer-events: none;
     }
 
     a {
@@ -63,7 +63,6 @@
       text-decoration: underline;
     }
 
-    /* Контейнер страницы должен быть выше фона */
     .page {
       position: relative;
       z-index: 1;
@@ -152,11 +151,10 @@
       padding: 20px 20px 22px;
       border-radius: 18px;
       border: 1px solid rgba(148, 163, 184, 0.35);
-      background:
-        radial-gradient(circle at top left, rgba(56, 189, 248, 0.15), transparent 55%),
-        radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.18), transparent 60%),
-        rgba(15, 23, 42, 0.85); /* Сделал чуть прозрачнее, чтобы видеть фон */
-      backdrop-filter: blur(5px);
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.15), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(129, 140, 248, 0.18), transparent 60%),
+                  rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(6px);
       box-shadow:
         0 22px 45px rgba(15, 23, 42, 0.85),
         0 0 0 1px rgba(15, 23, 42, 0.5);
@@ -259,9 +257,8 @@
       padding: 16px 16px 18px;
       border-radius: 18px;
       border: 1px solid rgba(148, 163, 184, 0.3);
-      background:
-        radial-gradient(circle at top, rgba(56, 189, 248, 0.06), transparent 60%),
-        rgba(15, 23, 42, 0.8); /* Чуть прозрачнее */
+      background: radial-gradient(circle at top, rgba(56, 189, 248, 0.06), transparent 60%),
+                  rgba(15, 23, 42, 0.8);
       backdrop-filter: blur(12px);
       box-shadow: 0 20px 40px rgba(15, 23, 42, 0.85);
       font-size: 13px;
@@ -322,9 +319,8 @@
       padding: 18px 16px 18px;
       border-radius: 18px;
       border: 1px solid rgba(30, 64, 175, 0.7);
-      background:
-        radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
-        radial-gradient(circle at bottom right, rgba(15, 23, 42, 0.95), rgba(2, 6, 23, 0.9));
+      background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.12), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(15, 23, 42, 0.95), rgba(2, 6, 23, 0.9));
       backdrop-filter: blur(5px);
     }
 
@@ -637,10 +633,7 @@
                 color: 'rgba(255, 255, 255, .5)',
                 width: 0.2
               },
-              position: {
-                x: 0,
-                y: 0
-              },
+              position: { x: 0, y: 0 },
               width: window.innerWidth,
               height: window.innerHeight,
               velocity: 0.1,
@@ -665,21 +658,15 @@
               context.arc(this.x, this.y, this.radius, 0, Math.PI * 2, false);
               context.fill();
             },
-
             animate: function(){
-              var i;
-              for (i = 0; i < config.length; i++) {
+              for (var i = 0; i < config.length; i++) {
                 var star = config.stars[i];
-                if (star.y < 0 || star.y > canvas.height) {
-                  star.vy = - star.vy;
-                } else if (star.x < 0 || star.x > canvas.width) {
-                  star.vx = - star.vx;
-                }
+                if (star.y < 0 || star.y > canvas.height) star.vy = - star.vy;
+                else if (star.x < 0 || star.x > canvas.width) star.vx = - star.vx;
                 star.x += star.vx;
                 star.y += star.vy;
               }
             },
-
             line: function(){
               var length = config.length, iStar, jStar, i, j;
               for (i = 0; i < length; i++) {
@@ -726,13 +713,11 @@
             canvas.width = config.width;
             canvas.height = config.height;
           };
-
           this.setContext = function () {
             context.fillStyle = config.star.color;
             context.strokeStyle = config.line.color;
             context.lineWidth = config.line.width;
           };
-
           this.setInitialPosition = function () {
             if (!options || !options.hasOwnProperty('position')) {
               config.position = {
@@ -741,22 +726,27 @@
               };
             }
           };
-
           this.loop = function (callback) {
             callback();
             window.requestAnimationFrame(function () {
               this.loop(callback);
             }.bind(this));
           };
-
           this.bind = function () {
-            // Слушаем движение мыши на всём окне, чтобы контент не перекрывал события
             $(window).on('mousemove', function(e){
-              config.position.x = e.pageX;
-              config.position.y = e.pageY;
+              config.position.x = e.clientX;
+              config.position.y = e.clientY;
+            });
+            $(window).on('resize', function() {
+                config.width = window.innerWidth;
+                config.height = window.innerHeight;
+                canvas.width = config.width;
+                canvas.height = config.height;
+                context.fillStyle = config.star.color;
+                context.strokeStyle = config.line.color;
+                context.lineWidth = config.line.width;
             });
           };
-
           this.init = function () {
             this.setCanvas();
             this.setContext();
@@ -765,7 +755,6 @@
             this.bind();
           };
         }
-
         $.fn.constellation = function (options) {
           return this.each(function () {
             var c = new Constellation(this, options);
@@ -774,17 +763,19 @@
         };
       })($, window);
 
-      // Инициализация с цветами под твою тему (сине-голубой)
+      // НАСТРОЙКИ
       $('#bg-anim').constellation({
         star: {
           color: 'rgba(50, 150, 255, 0.9)',
-          width: 4
+          width: 3
         },
         line: {
           color: 'rgba(50, 150, 255, 0.7)',
           width: 0.5
         },
-        radius: 250
+        length: 300,  // СНИЗИЛИ с 400 до 250 (меньше точек, меньше хаоса)
+        radius: 250,  // Оставили большим для хорошего отклика
+        distance: 90  // СНИЗИЛИ с 120 до 90 (меньше соединений)
       });
   </script>
 </body>
